@@ -23,6 +23,10 @@
       "types": "./dist/lib/uuid/index.d.ts",
       "default": "./dist/lib/uuid/index.js"
     },
+    "./lib/jwt": {
+      "types": "./dist/lib/jwt/index.d.ts",
+      "default": "./dist/lib/jwt/index.js"
+    },
     "./lib/match": {
       "types": "./dist/lib/match/index.d.ts",
       "default": "./dist/lib/match/index.js"

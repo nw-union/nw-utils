@@ -25,6 +25,8 @@ src/
 ├── error.ts                  # カスタムエラークラス定義
 ├── interface.ts              # 共通インターフェース定義
 ├── lib/
+│   ├── jwt/                  # JWT 検証 / 署名 (jose の代わり)
+│   │   └── index.ts
 │   ├── match/                # パターンマッチ (match / P)
 │   │   ├── index.ts
 │   │   └── match.ts
@@ -115,6 +117,19 @@ ts-pattern から使う機能だけを抜き出した、外部依存のないパ
 - 到達しない分岐 (前の分岐で一致済み) を書くと、そのパターンの位置で型エラー
 - 実行時にどれにも一致しなければ `NonExhaustiveError` を throw する
 
+#### JWT ライブラリ (lib/jwt/)
+
+jose の `jwtVerify` + `createLocalJWKSet` / `SignJWT` のうち必要なものだけを Web Crypto API で実装したもの (外部依存なし。`import { verifyJwt } from "@nw-union/nw-utils/lib/jwt"`)。
+
+- `verifyJwt(token, jwks, options)`: JWKS の公開鍵で署名を検証し、`ResultAsync<{ header, payload }, AuthError>` を返す
+  - options: `issuer` / `audience` / `typ` / `requiredClaims` / `clockTolerance` / `currentDate` / `algorithms`
+  - exp / nbf / iat の型と期限を確かめる。`crit` ヘッダーがあれば拒否する
+  - 鍵は kid・alg・use・kty・crv で絞り込み、合うものを順に試す
+- `signJwt(payload, privateKey, header)`: 署名して JWT を作る (主にテスト用)
+- 対応アルゴリズム: `EdDSA` (Ed25519), `ES256`, `ES384`, `RS256`
+- 型: `Jwk`, `Jwks`, `JwtHeader`, `JwtPayload`, `JwtVerifyOptions`, `JwsAlg`
+- JWKS の取得・キャッシュ、JWE は扱わない
+
 #### UUID ライブラリ (lib/uuid/)
 
 Web Crypto API を使用した UUID v4 生成と、Base64URL による短縮変換機能を提供します。
@@ -201,6 +216,7 @@ const result = await auth.auth(request); // Result<User, AuthError>
 以下のサブパス export が利用可能です:
 
 - `@nw-union/nw-utils` - メインエクスポート（error, interface）
+- `@nw-union/nw-utils/lib/jwt` - JWT 検証 / 署名
 - `@nw-union/nw-utils/lib/match` - パターンマッチ
 - `@nw-union/nw-utils/lib/rslt` - Result 型
 - `@nw-union/nw-utils/lib/uuid` - UUID ユーティリティ
