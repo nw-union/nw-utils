@@ -23,10 +23,10 @@ const back = fromShortUuid(short.value);
 
 ## 関数
 
-| 関数 | 戻り値 | 説明 |
-| --- | --- | --- |
-| `uuidv4()` | `string` | UUID v4 を生成する |
-| `toShortUuid(uuid)` | `Result<string, Error>` | UUID を 22 文字の Base64URL 文字列に変換する |
+| 関数                   | 戻り値                  | 説明                                             |
+| ---------------------- | ----------------------- | ------------------------------------------------ |
+| `uuidv4()`             | `string`                | UUID v4 を生成する                               |
+| `toShortUuid(uuid)`    | `Result<string, Error>` | UUID を 22 文字の Base64URL 文字列に変換する     |
 | `fromShortUuid(short)` | `Result<string, Error>` | 短縮 UUID を通常の UUID 形式 (小文字) に復元する |
 
 ## uuidv4
@@ -48,18 +48,20 @@ const original = fromShortUuid(short.value); // 元の UUID に戻る
 
 ### Failure になるケース
 
-| 関数 | 条件 |
-| --- | --- |
-| `toShortUuid` | UUID の形式 (`8-4-4-4-12` の 16 進数) に合わない |
-| `fromShortUuid` | `[A-Za-z0-9_-]` の 22〜24 文字でない |
-| `fromShortUuid` | Base64 としてデコードできない |
-| `fromShortUuid` | デコード結果が 16 バイトでない |
+| 関数            | 条件                                             |
+| --------------- | ------------------------------------------------ |
+| `toShortUuid`   | UUID の形式 (`8-4-4-4-12` の 16 進数) に合わない |
+| `fromShortUuid` | `[A-Za-z0-9_-]` の 22〜24 文字でない             |
+| `fromShortUuid` | Base64 としてデコードできない                    |
+| `fromShortUuid` | デコード結果が 16 バイトでない                   |
 
 ## テストでの書き方
 
 ```typescript
 const id = uuidv4();
-expect(id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+expect(id).toMatch(
+  /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
+);
 
 const short = toShortUuid(id);
 expect(fromShortUuid((short as { value: string }).value)).toEqual(ok(id));
