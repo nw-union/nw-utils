@@ -109,8 +109,7 @@ describe("P.string / P.boolean", () => {
 
 describe("オブジェクト", () => {
   type Shape =
-    | { kind: "circle"; r: number }
-    | { kind: "rect"; w: number; h: number };
+    { kind: "circle"; r: number } | { kind: "rect"; w: number; h: number };
 
   const area = (s: Shape) =>
     match(s)

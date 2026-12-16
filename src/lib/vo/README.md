@@ -25,16 +25,16 @@ console.log(r.value);       // r.value: Email
 type Issue = { readonly message: string };
 
 type Parser<I, O> = (input: I) => Result<O, Issue>; // I を受け取り、O か Issue を返す
-type Schema<O> = Parser<unknown, O>;                // unknown を受け取れるパーサー (newVo に渡すもの)
+type Schema<O> = Parser<unknown, O>; // unknown を受け取れるパーサー (newVo に渡すもの)
 ```
 
 パーサーはクラスではなく、ただの関数です。`v.string(x)` のように直接呼べて、`step` や `rslt.andThen` にもそのまま渡せます。引数を書き換えず、同じ入力には同じ結果を返します。
 
-| 型 | 説明 |
-| --- | --- |
+| 型               | 説明                                                |
+| ---------------- | --------------------------------------------------- |
 | `InferOutput<P>` | パーサーの出力の型 (`v.InferOutput` でも参照できる) |
-| `Brand<B>` | VO の型に付く印。実行時には存在しない |
-| `InferVo<F>` | `newVo` が返した生成関数から、VO の型を取り出す |
+| `Brand<B>`       | VO の型に付く印。実行時には存在しない               |
+| `InferVo<F>`     | `newVo` が返した生成関数から、VO の型を取り出す     |
 
 ## パーサー
 
@@ -44,48 +44,48 @@ type Schema<O> = Parser<unknown, O>;                // unknown を受け取れ�
 
 `unknown` の入力を型で絞り込みます (`Schema<T>`)。`v.chain` の先頭に置きます。
 
-| パーサー | 説明 |
-| --- | --- |
-| `v.string` | 文字列 |
-| `v.number` | 数値。`NaN` は失敗にする |
-| `v.boolean` | 真偽値 |
+| パーサー    | 説明                     |
+| ----------- | ------------------------ |
+| `v.string`  | 文字列                   |
+| `v.number`  | 数値。`NaN` は失敗にする |
+| `v.boolean` | 真偽値                   |
 
 ### 文字列の検証
 
 `Parser<string, string>` です。
 
-| パーサー | 説明 |
-| --- | --- |
-| `v.minLength(n)` | 文字数が n 以上 |
-| `v.maxLength(n)` | 文字数が n 以下 |
-| `v.length(n)` | 文字数がちょうど n |
-| `v.nonEmpty` | 空文字列でない |
-| `v.regex(re)` | 正規表現に一致する |
-| `v.email` | メールアドレスの形式 (valibot と同じ正規表現) |
-| `v.uuidv4` | UUID v4 の形式 (バージョン 4、バリアント 8 / 9 / a / b。大文字小文字は問わない) |
-| `v.startsWith(s)` | s で始まる |
+| パーサー          | 説明                                                                            |
+| ----------------- | ------------------------------------------------------------------------------- |
+| `v.minLength(n)`  | 文字数が n 以上                                                                 |
+| `v.maxLength(n)`  | 文字数が n 以下                                                                 |
+| `v.length(n)`     | 文字数がちょうど n                                                              |
+| `v.nonEmpty`      | 空文字列でない                                                                  |
+| `v.regex(re)`     | 正規表現に一致する                                                              |
+| `v.email`         | メールアドレスの形式 (valibot と同じ正規表現)                                   |
+| `v.uuidv4`        | UUID v4 の形式 (バージョン 4、バリアント 8 / 9 / a / b。大文字小文字は問わない) |
+| `v.startsWith(s)` | s で始まる                                                                      |
 
 ### 数値の検証
 
 `Parser<number, number>` です。
 
-| パーサー | 説明 |
-| --- | --- |
+| パーサー        | 説明   |
+| --------------- | ------ |
 | `v.minValue(n)` | n 以上 |
 | `v.maxValue(n)` | n 以下 |
-| `v.integer` | 整数 |
+| `v.integer`     | 整数   |
 
 ## つなげる
 
-| 関数 | 説明 |
-| --- | --- |
-| `v.chain(p1, p2, ...)` | パーサーを左から順につなげて、1 つのパーサーにする。最初の失敗で止まる |
-| `v.emptyAsNull(p)` | 空文字列 `""` なら `ok(null)`、それ以外は `p` に渡す。フォームの任意項目向け |
+| 関数                   | 説明                                                                         |
+| ---------------------- | ---------------------------------------------------------------------------- |
+| `v.chain(p1, p2, ...)` | パーサーを左から順につなげて、1 つのパーサーにする。最初の失敗で止まる       |
+| `v.emptyAsNull(p)`     | 空文字列 `""` なら `ok(null)`、それ以外は `p` に渡す。フォームの任意項目向け |
 
 ```typescript
 const age = v.chain(v.number, v.integer, v.minValue(0), v.maxValue(150));
 
-age(20);   // ok(20)
+age(20); // ok(20)
 age("20"); // err({ message: 'Invalid type: Expected number but received "20"' })
 
 // 共通の部品を作って使い回せる
@@ -100,10 +100,10 @@ const optionalName = v.emptyAsNull(name); // Schema<string | null>
 
 ## VO を作る
 
-| 関数 | 説明 |
-| --- | --- |
+| 関数                  | 説明                                                                                      |
+| --------------------- | ----------------------------------------------------------------------------------------- |
 | `newVo(type, schema)` | `(src: unknown) => Result<T, ValidationError>` を返す。成功値の型には brand `type` が付く |
-| `withName(name)` | `newVo` が返した `ValidationError` の表示名を差し替える関数を返す (`rslt.mapErr` 用) |
+| `withName(name)`      | `newVo` が返した `ValidationError` の表示名を差し替える関数を返す (`rslt.mapErr` 用)      |
 
 ```typescript
 const email = v.chain(v.string, v.email);
@@ -126,7 +126,7 @@ const newUserId = newVo("UserId", v.string);
 const newPostId = newVo("PostId", v.string);
 
 const postId: InferVo<typeof newPostId> = userId; // ❌ 型エラー
-const s: string = userId;                         // ✅ string としては使える
+const s: string = userId; // ✅ string としては使える
 ```
 
 `schema` は `v.string` などの型チェックで始める必要があります。`newVo("Email", v.email)` は、`v.email` が `string` しか受け取れないので型エラーになります。
@@ -136,7 +136,7 @@ const s: string = userId;                         // ✅ string としては使�
 失敗すると `ValidationError` を返します。
 
 ```typescript
-error.code;    // "Validation Error"
+error.code; // "Validation Error"
 error.message; // "Email is invalid. ( type: Email )"
 error.details; // ['Email: Invalid email: Received "invalid"']
 ```
@@ -151,17 +151,17 @@ rslt.pipe(newEmail(input), rslt.mapErr(withName("userEmail")));
 
 `details` に入るメッセージは valibot に近い英語で、変更はできません。
 
-| パーサー | メッセージの例 |
-| --- | --- |
-| `string` / `number` / `boolean` | `Invalid type: Expected string but received 1` |
-| `minLength` / `maxLength` / `length` | `Invalid length: Expected >=3 but received 2` |
-| `nonEmpty` | `Invalid length: Expected !0 but received 0` |
-| `regex` | `Invalid format: Expected /^\d+$/ but received "a"` |
-| `email` | `Invalid email: Received "invalid"` |
-| `uuidv4` | `Invalid UUID v4: Received "abc"` |
-| `startsWith` | `Invalid start: Expected "usr_" but received "grp_"` |
-| `minValue` / `maxValue` | `Invalid value: Expected >=0 but received -1` |
-| `integer` | `Invalid integer: Received 1.5` |
+| パーサー                             | メッセージの例                                       |
+| ------------------------------------ | ---------------------------------------------------- |
+| `string` / `number` / `boolean`      | `Invalid type: Expected string but received 1`       |
+| `minLength` / `maxLength` / `length` | `Invalid length: Expected >=3 but received 2`        |
+| `nonEmpty`                           | `Invalid length: Expected !0 but received 0`         |
+| `regex`                              | `Invalid format: Expected /^\d+$/ but received "a"`  |
+| `email`                              | `Invalid email: Received "invalid"`                  |
+| `uuidv4`                             | `Invalid UUID v4: Received "abc"`                    |
+| `startsWith`                         | `Invalid start: Expected "usr_" but received "grp_"` |
+| `minValue` / `maxValue`              | `Invalid value: Expected >=0 but received -1`        |
+| `integer`                            | `Invalid integer: Received 1.5`                      |
 
 ## 独自のパーサーを書く
 
@@ -194,16 +194,16 @@ export const newCode = newVo("Code", v.chain(v.string, evenLength));
 + export const newOptionalEmail = newVo("Email", v.emptyAsNull(email));
 ```
 
-| lib/valibot | lib/vo |
-| --- | --- |
-| `v.pipe(...)` | `v.chain(...)` |
-| `v.string()` / `v.email()` など引数のないもの | `v.string` / `v.email` (値) |
-| `v.brand("Email")` | なし (`newVo("Email", ...)` が付ける) |
-| `v.InferOutput<typeof email>` (VO の型) | `InferVo<typeof newEmail>` |
-| `newType(schema, type)` | `newVo(type, schema)` (引数の順番が逆) |
-| `newVoOrNone(schema, type)` | `newVo(type, v.emptyAsNull(schema))` |
-| `newEmail(src, name)` | `rslt.mapErr(withName(name))` |
-| `v.safeParse(schema, input)` | `schema(input)` |
+| lib/valibot                                   | lib/vo                                 |
+| --------------------------------------------- | -------------------------------------- |
+| `v.pipe(...)`                                 | `v.chain(...)`                         |
+| `v.string()` / `v.email()` など引数のないもの | `v.string` / `v.email` (値)            |
+| `v.brand("Email")`                            | なし (`newVo("Email", ...)` が付ける)  |
+| `v.InferOutput<typeof email>` (VO の型)       | `InferVo<typeof newEmail>`             |
+| `newType(schema, type)`                       | `newVo(type, schema)` (引数の順番が逆) |
+| `newVoOrNone(schema, type)`                   | `newVo(type, v.emptyAsNull(schema))`   |
+| `newEmail(src, name)`                         | `rslt.mapErr(withName(name))`          |
+| `v.safeParse(schema, input)`                  | `schema(input)`                        |
 
 `ValidationError` の `message` / `details` の形は同じです。
 
@@ -221,11 +221,14 @@ Result とエラーの `Issue` は普通のオブジェクトなので、その�
 
 ```typescript
 expect(age(20)).toEqual(ok(20));
-expect(age(200)).toEqual(err({ message: "Invalid value: Expected <=150 but received 200" }));
+expect(age(200)).toEqual(
+  err({ message: "Invalid value: Expected <=150 but received 200" }),
+);
 
 const r = newEmail("invalid");
 expect(isErr(r)).toBe(true);
-if (isErr(r)) expect(r.error.details).toEqual(['Email: Invalid email: Received "invalid"']);
+if (isErr(r))
+  expect(r.error.details).toEqual(['Email: Invalid email: Received "invalid"']);
 ```
 
 </samp>

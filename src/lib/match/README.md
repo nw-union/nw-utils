@@ -24,16 +24,18 @@ const label = match(kind) // "admin" | "member" | "guest"
 
 ## 分岐する
 
-| メソッド | 説明 |
-| --- | --- |
-| `match(value)` | マッチを始める |
+| メソッド                  | 説明                                                                    |
+| ------------------------- | ----------------------------------------------------------------------- |
+| `match(value)`            | マッチを始める                                                          |
 | `.with(pattern, handler)` | パターンに一致したら handler を呼ぶ。最初に一致した分岐だけが実行される |
-| `.exhaustive()` | 一致した分岐の戻り値を返す。分岐が足りないと型エラー |
+| `.exhaustive()`           | 一致した分岐の戻り値を返す。分岐が足りないと型エラー                    |
 
 `match` は文ではなく式です。戻り値の型は、すべての handler の戻り値の union になります。
 
 ```typescript
-const shape = (s: Shape) => // { kind: "circle"; r: number } | { kind: "rect"; w: number; h: number }
+const shape = (
+  s: Shape, // { kind: "circle"; r: number } | { kind: "rect"; w: number; h: number }
+) =>
   match(s)
     .with({ kind: "circle" }, ({ r }) => r * r * Math.PI) // { kind: "circle"; r: number } に絞り込まれる
     .with({ kind: "rect" }, ({ w, h }) => w * h)
@@ -44,18 +46,20 @@ const shape = (s: Shape) => // { kind: "circle"; r: number } | { kind: "rect"; w
 
 入力に lib/rslt の `Result` が含まれるときだけ、`.ok` / `.err` が使えます。handler は Success の**値** / Failure の**エラー**を直接受け取ります。
 
-| メソッド | 説明 |
-| --- | --- |
-| `.ok(handler)` | Success なら値を渡す |
-| `.ok(pattern, handler)` | Success で、値が pattern に一致するときだけ呼ぶ。handler は絞り込んだ値を受け取る |
-| `.err(handler)` | Failure ならエラーを渡す |
+| メソッド                 | 説明                                                                                      |
+| ------------------------ | ----------------------------------------------------------------------------------------- |
+| `.ok(handler)`           | Success なら値を渡す                                                                      |
+| `.ok(pattern, handler)`  | Success で、値が pattern に一致するときだけ呼ぶ。handler は絞り込んだ値を受け取る         |
+| `.err(handler)`          | Failure ならエラーを渡す                                                                  |
 | `.err(pattern, handler)` | Failure で、エラーが pattern に一致するときだけ呼ぶ。handler は絞り込んだエラーを受け取る |
 
 ```typescript
 const status = match(findUser(id))
   .ok({ role: "admin" }, (admin) => json(admin, 201)) // admin.role: "admin"
   .ok((user) => json(user, 200))
-  .err(P.union(P.instanceOf(NotFoundError), P.instanceOf(ForbiddenError)), () => json(null, 400))
+  .err(P.union(P.instanceOf(NotFoundError), P.instanceOf(ForbiddenError)), () =>
+    json(null, 400),
+  )
   .exhaustive();
 ```
 
@@ -65,16 +69,16 @@ const status = match(findUser(id))
 
 ## パターン
 
-| パターン | 一致する条件 | handler が受け取る型 |
-| --- | --- | --- |
-| リテラル (`"a"`, `1`, `true`, `null`, `undefined`) | `===` で等しい | そのリテラル型 |
-| オブジェクト `{ k: pattern }` | キーがあり、値がパターンに一致する (部分一致・ネスト可)。null やプリミティブには一致しない | パターンで絞り込んだ型 |
-| `P._` | 何にでも一致する | 入力そのもの |
-| `P.string` | `typeof v === "string"` | `string` |
-| `P.boolean` | `typeof v === "boolean"` | `boolean` |
-| `P.instanceOf(Class)` | `v instanceof Class` | `Class` のインスタンス |
-| `P.union(p1, p2, ...)` | いずれかのパターンに一致する (前から順に試す) | 各パターンで絞り込んだ型の union |
-| `P.select()` | 何にでも一致し、その位置の値を取り出す | 取り出した値 |
+| パターン                                           | 一致する条件                                                                               | handler が受け取る型             |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------ | -------------------------------- |
+| リテラル (`"a"`, `1`, `true`, `null`, `undefined`) | `===` で等しい                                                                             | そのリテラル型                   |
+| オブジェクト `{ k: pattern }`                      | キーがあり、値がパターンに一致する (部分一致・ネスト可)。null やプリミティブには一致しない | パターンで絞り込んだ型           |
+| `P._`                                              | 何にでも一致する                                                                           | 入力そのもの                     |
+| `P.string`                                         | `typeof v === "string"`                                                                    | `string`                         |
+| `P.boolean`                                        | `typeof v === "boolean"`                                                                   | `boolean`                        |
+| `P.instanceOf(Class)`                              | `v instanceof Class`                                                                       | `Class` のインスタンス           |
+| `P.union(p1, p2, ...)`                             | いずれかのパターンに一致する (前から順に試す)                                              | 各パターンで絞り込んだ型の union |
+| `P.select()`                                       | 何にでも一致し、その位置の値を取り出す                                                     | 取り出した値                     |
 
 ```typescript
 // P.select(): 取り出した値だけを受け取る
@@ -111,12 +115,12 @@ match(findUser(id))
 
 取り除くのは次の場合だけです。それ以外は取り除かないので、「網羅していないのに通る」ことはありません。
 
-| パターン | 取り除くもの |
-| --- | --- |
-| 型を完全に覆う (`{ type: "Success" }` など) | その型 |
+| パターン                                                                | 取り除くもの                                                                       |
+| ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| 型を完全に覆う (`{ type: "Success" }` など)                             | その型                                                                             |
 | 完全に覆っていないキーが 1 つだけ (`.err(P.instanceOf(NotFound))` など) | そのキーの型だけを狭める (`Failure<NotFound \| Forbidden>` → `Failure<Forbidden>`) |
-| `P.union(...)` | 中のパターンを前から順に取り除く |
-| 省略できるキー (`a?:`) に触れる | 取り除かない (キーがない値には一致しないため) |
+| `P.union(...)`                                                          | 中のパターンを前から順に取り除く                                                   |
+| 省略できるキー (`a?:`) に触れる                                         | 取り除かない (キーがない値には一致しないため)                                      |
 
 ### 到達しない分岐
 

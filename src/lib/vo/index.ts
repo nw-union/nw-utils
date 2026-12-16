@@ -33,8 +33,7 @@ export type Brand<B extends string> = {
 
 /** O に brand B を付けた型。null には付けない (emptyAsNull の任意項目用) */
 export type Vo<O, B extends string> =
-  | (Exclude<O, null> & Brand<B>)
-  | Extract<O, null>;
+  (Exclude<O, null> & Brand<B>) | Extract<O, null>;
 
 /** newVo が返す生成関数から、VO の型を取り出す */
 export type InferVo<F extends (src: unknown) => Result<unknown, unknown>> =

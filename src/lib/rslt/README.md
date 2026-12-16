@@ -34,16 +34,22 @@ Result はクラスではなく、書き換え不可 (frozen) の普通のオブ
 
 ## 作る
 
-| 関数 | 説明 |
-| --- | --- |
-| `ok(value)` | 成功の Result を作る。引数なしなら `Result<void, never>` |
-| `err(error)` | 失敗の Result を作る |
-| `rslt.try(fn, onError)` | 同期関数を実行し、throw されたら `onError(e)` を Failure にする |
+| 関数                         | 説明                                                             |
+| ---------------------------- | ---------------------------------------------------------------- |
+| `ok(value)`                  | 成功の Result を作る。引数なしなら `Result<void, never>`         |
+| `err(error)`                 | 失敗の Result を作る                                             |
+| `rslt.try(fn, onError)`      | 同期関数を実行し、throw されたら `onError(e)` を Failure にする  |
 | `rslt.tryAsync(fn, onError)` | 非同期関数を実行し、reject (同期的な throw も) を Failure にする |
 
 ```typescript
-const json = rslt.try(() => JSON.parse(text), (e) => new ValidationError(String(e)));
-const res = await rslt.tryAsync(() => fetch(url), (e) => new SystemError(String(e)));
+const json = rslt.try(
+  () => JSON.parse(text),
+  (e) => new ValidationError(String(e)),
+);
+const res = await rslt.tryAsync(
+  () => fetch(url),
+  (e) => new SystemError(String(e)),
+);
 ```
 
 `rslt.try` に Promise を返す関数を渡すと型エラーになります。非同期には `rslt.tryAsync` を使います。
@@ -83,12 +89,12 @@ const status = match(findUser(id)) // Result<User, NotFoundError | ForbiddenErro
 
 つなげ方は 2 通りあります。
 
-| | `step` / `stepAsync` | `rslt.pipe` |
-| --- | --- | --- |
-| 並べる関数 | **成功値を受け取る**普通の関数 | `rslt.map(f)` など、**Result を受け取る**関数 |
-| `map` / `andThen` の区別 | 戻り値が Result かどうかで自動 | 明示する |
-| 失敗側の処理 (`mapErr` など) | 書けない | 途中に書ける |
-| 非同期 | `stepAsync` | なし |
+|                              | `step` / `stepAsync`           | `rslt.pipe`                                   |
+| ---------------------------- | ------------------------------ | --------------------------------------------- |
+| 並べる関数                   | **成功値を受け取る**普通の関数 | `rslt.map(f)` など、**Result を受け取る**関数 |
+| `map` / `andThen` の区別     | 戻り値が Result かどうかで自動 | 明示する                                      |
+| 失敗側の処理 (`mapErr` など) | 書けない                       | 途中に書ける                                  |
+| 非同期                       | `stepAsync`                    | なし                                          |
 
 ```typescript
 // 同じ処理を 2 通りで書く
@@ -111,16 +117,17 @@ rslt.pipe(ok(req), rslt.andThen(getToken), rslt.map(tokenToUser));
 // checkNotRevoked: (token: string) => Result<void, AuthError>
 // tokenToUser:     (token: string) => User
 
-const user = step(
-  ok(req),
-  getToken,
-  through(checkNotRevoked),
-  tokenToUser,
-);
+const user = step(ok(req), getToken, through(checkNotRevoked), tokenToUser);
 // user: Result<User, AuthError>
 
 // 非同期の関数を含むなら stepAsync / throughAsync。必ず Promise を返す
-const user2 = await stepAsync(ok(req), getToken, verifyToken, throughAsync(saveLog), toUser);
+const user2 = await stepAsync(
+  ok(req),
+  getToken,
+  verifyToken,
+  throughAsync(saveLog),
+  toUser,
+);
 ```
 
 失敗しても本筋に影響させたくない副作用 (ログなど) は `tee` で包みます。`through` のエラーを無視する版で、戻り値の Failure も、例外も Promise の reject も握りつぶし、直前の成功値をそのまま次に渡します (非同期の完了は待ちません)。
@@ -154,24 +161,24 @@ const user = step(
 
 `rslt.map(f)` などは「Result を受け取る関数」を返します。それを `rslt.pipe` で左から順に通します。`r` は `Result<T, E>` とします。
 
-| # | 関数 | f の型 | 返すもの | 動き |
-| --- | --- | --- | --- | --- |
-| 1 | `rslt.map(f)` | `T => U` | `Result<U, E>` | 成功値を変換する |
-| 2 | `rslt.andThen(f)` | `T => Result<U, F>` | `Result<U, E \| F>` | 成功値を、Result を返す処理につなげる |
-| 3 | `rslt.andThrough(f)` | `T => Result<unknown, F>` | `Result<T, E \| F>` | `f` が Success なら元の成功値、Failure ならその Failure |
-| 4 | `rslt.andTee(f)` | `T => unknown` | `Result<T, E>` | `f` の結果を捨てて常に元の成功値。例外も握りつぶす |
-| 5 | `rslt.mapErr(f)` | `E => F` | `Result<T, F>` | エラーを変換する |
-| 6 | `rslt.orElse(f)` | `E => Result<U, F>` | `Result<T \| U, F>` | 失敗時に、別の Result で回復を試みる |
-| 7 | `rslt.orThrough(f)` | `E => Result<unknown, F>` | `Result<T, E \| F>` | `f` が Success なら元のエラー、Failure ならその Failure |
-| 8 | `rslt.orTee(f)` | `E => unknown` | `Result<T, E>` | `f` の結果を捨てて常に元のエラー。例外も握りつぶす |
+| #   | 関数                 | f の型                    | 返すもの            | 動き                                                    |
+| --- | -------------------- | ------------------------- | ------------------- | ------------------------------------------------------- |
+| 1   | `rslt.map(f)`        | `T => U`                  | `Result<U, E>`      | 成功値を変換する                                        |
+| 2   | `rslt.andThen(f)`    | `T => Result<U, F>`       | `Result<U, E \| F>` | 成功値を、Result を返す処理につなげる                   |
+| 3   | `rslt.andThrough(f)` | `T => Result<unknown, F>` | `Result<T, E \| F>` | `f` が Success なら元の成功値、Failure ならその Failure |
+| 4   | `rslt.andTee(f)`     | `T => unknown`            | `Result<T, E>`      | `f` の結果を捨てて常に元の成功値。例外も握りつぶす      |
+| 5   | `rslt.mapErr(f)`     | `E => F`                  | `Result<T, F>`      | エラーを変換する                                        |
+| 6   | `rslt.orElse(f)`     | `E => Result<U, F>`       | `Result<T \| U, F>` | 失敗時に、別の Result で回復を試みる                    |
+| 7   | `rslt.orThrough(f)`  | `E => Result<unknown, F>` | `Result<T, E \| F>` | `f` が Success なら元のエラー、Failure ならその Failure |
+| 8   | `rslt.orTee(f)`      | `E => unknown`            | `Result<T, E>`      | `f` の結果を捨てて常に元のエラー。例外も握りつぶす      |
 
 1〜4 は失敗時、5〜8 は成功時には `f` を呼ばず、元の Result をそのまま返します。
 
 ```typescript
 const r = rslt.pipe(
-  newEmail(input),                            // Result<Email, ValidationError>
-  rslt.map((email) => email.toLowerCase()),   // 引数の型は直前の成功値から推論される
-  rslt.andThrough(checkNotBlocked),           // 失敗しうる検証。Failure なら止まる
+  newEmail(input), // Result<Email, ValidationError>
+  rslt.map((email) => email.toLowerCase()), // 引数の型は直前の成功値から推論される
+  rslt.andThrough(checkNotBlocked), // 失敗しうる検証。Failure なら止まる
   rslt.andTee((email) => logger.info(email)), // ログ。失敗しても無視
   rslt.andThen(findUserByEmail),
   rslt.mapErr((e) => toAppError(e)),
@@ -184,17 +191,17 @@ const r = rslt.pipe(
 
 ## まとめる
 
-| 関数 | 説明 |
-| --- | --- |
-| `sequence(x)` | すべて成功なら成功値をまとめる。失敗があれば**最初の** Failure |
-| `collect(x)` | すべて成功なら成功値をまとめる。失敗があれば**すべての**エラーを配列で返す |
-| `sequenceAsync(x)` / `collectAsync(x)` | 非同期版。Result と ResultAsync を混ぜて渡せる |
+| 関数                                   | 説明                                                                       |
+| -------------------------------------- | -------------------------------------------------------------------------- |
+| `sequence(x)`                          | すべて成功なら成功値をまとめる。失敗があれば**最初の** Failure             |
+| `collect(x)`                           | すべて成功なら成功値をまとめる。失敗があれば**すべての**エラーを配列で返す |
+| `sequenceAsync(x)` / `collectAsync(x)` | 非同期版。Result と ResultAsync を混ぜて渡せる                             |
 
 配列 (タプル) とオブジェクトを受け取り、入力と同じ形・型で返します。
 
 ```typescript
 sequence({ id: newId(x), mail: newEmail(y) }); // Result<{ id: Id; mail: Email }, ValidationError>
-collect([newId(x), newEmail(y)]);              // Result<[Id, Email], ValidationError[]>
+collect([newId(x), newEmail(y)]); // Result<[Id, Email], ValidationError[]>
 await sequenceAsync({ user: fetchUser(id), posts: fetchPosts(id) });
 ```
 
@@ -209,7 +216,10 @@ await sequenceAsync({ user: fetchUser(id), posts: fetchPosts(id) });
 const r1 = await stepAsync(ok(req), getToken, verifyToken, toUser);
 
 // 2. stepAsync の結果に、失敗側の処理を rslt.pipe で続ける
-const r2 = rslt.pipe(await stepAsync(ok(req), getToken, verifyToken), rslt.mapErr(toAppError));
+const r2 = rslt.pipe(
+  await stepAsync(ok(req), getToken, verifyToken),
+  rslt.mapErr(toAppError),
+);
 
 // 3. async 関数の中で isErr による早期 return
 const auth = async (req: Request): ResultAsync<User, AuthError> => {
