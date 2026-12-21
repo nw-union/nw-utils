@@ -11,7 +11,7 @@
  * export type Email = InferVo<typeof newEmail>; // string & Brand<"Email">
  * ```
  */
-import { ValidationError } from "../../error.js";
+import { ValidationError } from "../err/index.js";
 import { err, isErr, type Result } from "../rslt/index.js";
 import type { Issue, Schema } from "./schema.js";
 

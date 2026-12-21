@@ -133,10 +133,10 @@ const s: string = userId; // ✅ string としては使える
 
 ### エラー
 
-失敗すると `ValidationError` を返します。
+失敗すると `lib/err` の `ValidationError` を返します。
 
 ```typescript
-error.code; // "Validation Error"
+error.type; // "ValidationError"
 error.message; // "Email is invalid. ( type: Email )"
 error.details; // ['Email: Invalid email: Received "invalid"']
 ```
@@ -205,7 +205,7 @@ export const newCode = newVo("Code", v.chain(v.string, evenLength));
 | `newEmail(src, name)`                         | `rslt.mapErr(withName(name))`          |
 | `v.safeParse(schema, input)`                  | `schema(input)`                        |
 
-`ValidationError` の `message` / `details` の形は同じです。
+`ValidationError` の `message` / `details` の形は同じです。ただしクラスは `lib/err` の `ValidationError` に変わります (種類は `code` ではなく `type` で見分けます。`error.type === "ValidationError"`)。
 
 ## 注意点
 
