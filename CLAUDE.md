@@ -25,6 +25,8 @@ src/
 ├── error.ts                  # カスタムエラークラス定義
 ├── interface.ts              # 共通インターフェース定義
 ├── lib/
+│   ├── err/                  # Error 継承 + type の判別共用体エラー
+│   │   └── index.ts
 │   ├── jwt/                  # JWT 検証 / 署名 (jose の代わり)
 │   │   └── index.ts
 │   ├── match/                # パターンマッチ (match / P)
@@ -65,6 +67,7 @@ AppError (基底クラス)
 ```
 
 すべてのエラーには以下のプロパティがあります:
+
 - `code`: エラーコード文字列
 - `details`: 詳細情報の配列
 - `stack`: スタックトレース（元のエラーがある場合は連結される）
@@ -72,13 +75,27 @@ AppError (基底クラス)
 ### インターフェース (interface.ts)
 
 #### Logger
+
 標準的なログ出力インターフェース。各レベル (debug, info, warn, error) で `AppError` を受け取れます。
 
 #### Auth
+
 認証インターフェース。`Request` を受け取り、ユーザー識別子（通常はメールアドレス）を返します。
+
 - 戻り値: `ResultAsync<User, AuthError>`
 
 ### ライブラリ機能
+
+#### エラー (lib/err/)
+
+標準の `Error` を継承し、種類を文字列リテラルの `type` で持つエラー (外部依存なし。`import { NotFoundError, type AppError } from "@nw-union/nw-utils/lib/err"`)。ルートの `error.ts` (`code` で見分けるクラス) の後継。詳細は `src/lib/err/README.md`。
+
+- クラス: `BaseError` (基底。継承して `type` を文字列リテラルを返すゲッターで持たせる), `SystemError`, `ValidationError`, `NotFoundError`, `AuthError`
+- 型: `AppError` (= `SystemError | UserError` の判別共用体), `UserError`, `ErrorJson`
+- どれも `message` / `details` / `cause` (元のエラー) / `stack` を持ち、`name` は `type` と同じ。`JSON.stringify` しても message・stack・cause が残る
+- `match(e).with({ type: "…" }, …).exhaustive()` で漏れなく分岐できる
+- ヘルパー: `isAppError(e)` (型ガード), `toAppError(e)` (catch した値を AppError に。それ以外は SystemError), `mergeValidationError(es)`
+- `type` をフィールドでなくゲッターにするのは、スタックトレースが `super()` の中で作られ、その時点で子クラスのフィールドはまだ入っていないため
 
 #### Result ライブラリ (lib/rslt/)
 
@@ -135,6 +152,7 @@ jose の `jwtVerify` + `createLocalJWKSet` / `SignJWT` のうち必要なもの�
 Web Crypto API を使用した UUID v4 生成と、Base64URL による短縮変換機能を提供します。
 
 **主な関数**:
+
 - `uuidv4()`: UUID v4 を生成
 - `toShortUuid(uuid)`: UUID を 22 文字の Base64URL 文字列に変換
 - `fromShortUuid(short)`: 短縮 UUID を通常の UUID 形式に復元
@@ -146,11 +164,13 @@ Web Crypto API を使用した UUID v4 生成と、Base64URL による短縮変�
 Value Object パターンを簡単に実装するためのヘルパー関数を提供します。
 
 **主な関数**:
+
 - `newType<T>(schema, type)`: Zod スキーマから型安全な VO 生成関数を作成
   - 入力値をバリデーションし、`Result<T, ValidationError>` を返す
   - バリデーションエラーは自動的に `ValidationError` に変換される
 
 **使用例**:
+
 ```typescript
 const email = z.string().email().brand("Email");
 export type Email = z.infer<typeof email>;
@@ -170,7 +190,7 @@ const result = newEmail("test@example.com"); // Result<Email, ValidationError>
   - 組み合わせ: `chain(p1, p2, ...)` (Kleisli 合成。最初の失敗で止まり、エラーは 1 件), `emptyAsNull(p)` (空文字列を `ok(null)` にする)
 - パーサーには brand を付けない。brand は `newVo` が付ける
 - 型: `Parser`, `Schema`, `Issue`, `InferOutput`, `Brand`, `InferVo`
-- VO ヘルパー: `newVo(type, schema)` (1 引数の `(src: unknown) => Result<T & Brand<type>, ValidationError>` を返す。null には brand を付けない), `withName(name)` (表示名を差し替える。`rslt.mapErr` 用)
+- VO ヘルパー: `newVo(type, schema)` (1 引数の `(src: unknown) => Result<T & Brand<type>, ValidationError>` を返す。エラーは `lib/err` の `ValidationError`。null には brand を付けない), `withName(name)` (表示名を差し替える。`rslt.mapErr` 用)
 
 ```typescript
 import { type InferVo, newVo, v } from "@nw-union/nw-utils/lib/vo";
@@ -192,18 +212,21 @@ export const newOptionalEmail = newVo("Email", v.emptyAsNull(email)); // Email |
 Cloudflare Access による JWT 認証を実装したアダプター。
 
 **機能**:
+
 - Cloudflare Access JWT トークンの検証
 - JWKS (JSON Web Key Set) を使用した署名検証
 - トークンのペイロード検証 (exp, nbf, iss, aud)
 - Header (`Cf-Access-Jwt-Assertion`) または Cookie (`CF_Authorization`) からトークン取得
 
 **使用方法**:
+
 ```typescript
 const auth = newCfAuth("https://your-team.cloudflareaccess.com", "your-aud");
 const result = await auth.auth(request); // Result<User, AuthError>
 ```
 
 内部実装:
+
 1. Request からトークン取得（Header → Cookie の順で試行）
 2. JWT デコード
 3. ペイロード検証（有効期限、発行者など）
@@ -216,6 +239,7 @@ const result = await auth.auth(request); // Result<User, AuthError>
 以下のサブパス export が利用可能です:
 
 - `@nw-union/nw-utils` - メインエクスポート（error, interface）
+- `@nw-union/nw-utils/lib/err` - エラー (Error 継承 + type の判別共用体)
 - `@nw-union/nw-utils/lib/jwt` - JWT 検証 / 署名
 - `@nw-union/nw-utils/lib/match` - パターンマッチ
 - `@nw-union/nw-utils/lib/rslt` - Result 型

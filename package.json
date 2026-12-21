@@ -27,6 +27,10 @@
       "types": "./dist/lib/jwt/index.d.ts",
       "default": "./dist/lib/jwt/index.js"
     },
+    "./lib/err": {
+      "types": "./dist/lib/err/index.d.ts",
+      "default": "./dist/lib/err/index.js"
+    },
     "./lib/match": {
       "types": "./dist/lib/match/index.d.ts",
       "default": "./dist/lib/match/index.js"

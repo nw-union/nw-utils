@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { ValidationError } from "../../error.js";
+import { ValidationError } from "../err/index.js";
 import { isErr, type Result, rslt } from "../rslt/index.js";
 import { type Brand, type InferVo, newVo, v, withName } from "./index.js";
 
@@ -33,7 +33,7 @@ describe("newVo", () => {
   it("無効な値なら ValidationError を返す", () => {
     const error = unwrapErr(newEmail("invalid-email"));
 
-    expect(error.code).toBe("Validation Error");
+    expect(error.type).toBe("ValidationError");
     expect(error.message).toBe("Email is invalid. ( type: Email )");
     expect(error.details).toEqual([
       'Email: Invalid email: Received "invalid-email"',
@@ -109,7 +109,7 @@ describe("withName", () => {
     );
     const error = unwrapErr(r);
 
-    expect(error.code).toBe("Validation Error");
+    expect(error.type).toBe("ValidationError");
     expect(error.message).toBe("userEmail is invalid. ( type: Email )");
     expect(error.details).toEqual([
       'userEmail: Invalid email: Received "invalid-email"',
