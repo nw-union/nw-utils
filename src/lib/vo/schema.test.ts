@@ -109,6 +109,39 @@ describe("検証 (数値)", () => {
     expect(isErr(v.integer(3))).toBe(false);
     expect(message(v.integer(1.5))).toBe("Invalid integer: Received 1.5");
   });
+
+  it("safeInteger", () => {
+    expect(v.safeInteger(Number.MAX_SAFE_INTEGER)).toEqual(
+      ok(Number.MAX_SAFE_INTEGER),
+    );
+    expect(isErr(v.safeInteger(Number.MAX_SAFE_INTEGER + 1))).toBe(true);
+    expect(isErr(v.safeInteger(Number.POSITIVE_INFINITY))).toBe(true);
+    expect(message(v.safeInteger(1.5))).toBe(
+      "Invalid safe integer: Received 1.5",
+    );
+  });
+});
+
+describe("check", () => {
+  it("関数で判定し、通れば入力をそのまま返す", () => {
+    const upper = v.chain(
+      v.string,
+      v.check((s) => s === s.toUpperCase()),
+    );
+    expect(upper("AB")).toEqual(ok("AB"));
+    expect(message(upper("ab"))).toBe('Invalid input: Received "ab"');
+    expect(message(upper(1))).toBe(
+      "Invalid type: Expected string but received 1",
+    );
+  });
+
+  it("エラーメッセージを変えられる", () => {
+    const even = v.check<number>(
+      (n) => n % 2 === 0,
+      (n) => `Not even: ${n}`,
+    );
+    expect(message(even(3))).toBe("Not even: 3");
+  });
 });
 
 describe("chain", () => {

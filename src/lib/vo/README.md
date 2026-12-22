@@ -69,11 +69,31 @@ type Schema<O> = Parser<unknown, O>; // unknown を受け取れるパーサー (
 
 `Parser<number, number>` です。
 
-| パーサー        | 説明   |
-| --------------- | ------ |
-| `v.minValue(n)` | n 以上 |
-| `v.maxValue(n)` | n 以下 |
-| `v.integer`     | 整数   |
+| パーサー        | 説明                                                                         |
+| --------------- | ---------------------------------------------------------------------------- |
+| `v.minValue(n)` | n 以上                                                                       |
+| `v.maxValue(n)` | n 以下                                                                       |
+| `v.integer`     | 整数                                                                         |
+| `v.safeInteger` | 安全な整数 (`Number.isSafeInteger`)。DB の ID など、誤差が出ると困る値に使う |
+
+### 関数で判定する
+
+`Parser<T, T>` です。文字列にも数値にも使えます。
+
+| パーサー                  | 説明                                                                  |
+| ------------------------- | --------------------------------------------------------------------- |
+| `v.check(cond, message?)` | `cond` が `true` を返す。`message` は値からエラーメッセージを作る関数 |
+
+```typescript
+const url = v.chain(v.string, v.check(isHttpUrl));
+const even = v.chain(
+  v.number,
+  v.check(
+    (n) => n % 2 === 0,
+    (n) => `Not even: ${n}`,
+  ),
+);
+```
 
 ## つなげる
 
@@ -149,32 +169,33 @@ rslt.pipe(newEmail(input), rslt.mapErr(withName("userEmail")));
 // error.details: ['userEmail: Invalid email: Received "..."']
 ```
 
-`details` に入るメッセージは valibot に近い英語で、変更はできません。
+`details` に入るメッセージは valibot に近い英語で、`v.check` 以外は変更できません。
 
-| パーサー                             | メッセージの例                                       |
-| ------------------------------------ | ---------------------------------------------------- |
-| `string` / `number` / `boolean`      | `Invalid type: Expected string but received 1`       |
-| `minLength` / `maxLength` / `length` | `Invalid length: Expected >=3 but received 2`        |
-| `nonEmpty`                           | `Invalid length: Expected !0 but received 0`         |
-| `regex`                              | `Invalid format: Expected /^\d+$/ but received "a"`  |
-| `email`                              | `Invalid email: Received "invalid"`                  |
-| `uuidv4`                             | `Invalid UUID v4: Received "abc"`                    |
-| `startsWith`                         | `Invalid start: Expected "usr_" but received "grp_"` |
-| `minValue` / `maxValue`              | `Invalid value: Expected >=0 but received -1`        |
-| `integer`                            | `Invalid integer: Received 1.5`                      |
+| パーサー                             | メッセージの例                                         |
+| ------------------------------------ | ------------------------------------------------------ |
+| `string` / `number` / `boolean`      | `Invalid type: Expected string but received 1`         |
+| `minLength` / `maxLength` / `length` | `Invalid length: Expected >=3 but received 2`          |
+| `nonEmpty`                           | `Invalid length: Expected !0 but received 0`           |
+| `regex`                              | `Invalid format: Expected /^\d+$/ but received "a"`    |
+| `email`                              | `Invalid email: Received "invalid"`                    |
+| `uuidv4`                             | `Invalid UUID v4: Received "abc"`                      |
+| `startsWith`                         | `Invalid start: Expected "usr_" but received "grp_"`   |
+| `minValue` / `maxValue`              | `Invalid value: Expected >=0 but received -1`          |
+| `integer`                            | `Invalid integer: Received 1.5`                        |
+| `safeInteger`                        | `Invalid safe integer: Received 1.5`                   |
+| `check`                              | `Invalid input: Received "a"` (`message` で変更できる) |
 
 ## 独自のパーサーを書く
 
-パーサーはただの関数なので、足りないものは自分で書いて `v.chain` に入れられます。
+判定するだけなら `v.check` で足ります。値を変換したいときは、パーサーはただの関数なので、自分で書いて `v.chain` に入れられます。
 
 ```typescript
-import { err, ok } from "@nw-union/nw-utils/lib/rslt";
+import { ok } from "@nw-union/nw-utils/lib/rslt";
 import { newVo, type Parser, v } from "@nw-union/nw-utils/lib/vo";
 
-const evenLength: Parser<string, string> = (s) =>
-  s.length % 2 === 0 ? ok(s) : err({ message: "Must have even length" });
+const trim: Parser<string, string> = (s) => ok(s.trim());
 
-export const newCode = newVo("Code", v.chain(v.string, evenLength));
+export const newTitle = newVo("Title", v.chain(v.string, trim, v.nonEmpty));
 ```
 
 ## lib/valibot からの移行

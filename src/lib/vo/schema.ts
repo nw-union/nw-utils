@@ -44,9 +44,23 @@ const show = (v: unknown): string => {
 
 const fail = (message: string): Result<never, Issue> => err({ message });
 
-// 条件を満たせば入力をそのまま返し、満たさなければ Issue を返すパーサーを作る
-const check =
-  <T>(cond: (v: T) => boolean, message: (v: T) => string): Parser<T, T> =>
+/**
+ * 関数で判定するパーサーを作る。true なら入力をそのまま返し、false なら Issue を返す
+ *
+ * @param cond 判定する関数
+ * @param message エラーメッセージを作る関数 (省略すると `Invalid input: Received ...`)
+ *
+ * @example
+ * ```typescript
+ * const url = v.chain(v.string, v.check(isHttpUrl));
+ * const even = v.chain(v.number, v.check((n) => n % 2 === 0, (n) => `Not even: ${n}`));
+ * ```
+ */
+export const check =
+  <T>(
+    cond: (v: T) => boolean,
+    message: (v: T) => string = (v) => `Invalid input: Received ${show(v)}`,
+  ): Parser<T, T> =>
   (input) =>
     cond(input) ? ok(input) : fail(message(input));
 
@@ -174,6 +188,12 @@ export const maxValue = (max: number): Parser<number, number> =>
 export const integer: Parser<number, number> = check<number>(
   Number.isInteger,
   (v) => `Invalid integer: Received ${v}`,
+);
+
+/** 安全な整数 (`Number.MIN_SAFE_INTEGER` 〜 `Number.MAX_SAFE_INTEGER`)。DB の ID など、誤差が出ると困る値に使う */
+export const safeInteger: Parser<number, number> = check<number>(
+  Number.isSafeInteger,
+  (v) => `Invalid safe integer: Received ${v}`,
 );
 
 // ----------------------------------------------------------------------------
