@@ -1,6 +1,6 @@
 {
   "name": "@nw-union/nw-utils",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Our Typescript Utility Library",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
@@ -76,7 +76,7 @@
       "default": "./dist/adapter/log-json/index.js"
     }
   },
-  "license": "MIT",
+  "license": "Beerware",
   "publishConfig": {
     "access": "public"
   },
