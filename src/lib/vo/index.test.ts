@@ -1,18 +1,8 @@
 import { describe, expect, it } from "bun:test";
 import { ValidationError } from "../err/index.js";
-import { isErr, type Result, rslt } from "../rslt/index.js";
+import { isErr, rslt } from "../rslt/index.js";
+import { unwrap, unwrapErr } from "../rslt/testing.js";
 import { type Brand, type InferVo, newVo, v, withName } from "./index.js";
-
-// テスト用: 成功値 / エラーを取り出す (逆側なら throw してテストを失敗させる)
-const unwrap = <T, E>(r: Result<T, E>): T => {
-  if (isErr(r))
-    throw new Error(`expected Success but got Failure: ${String(r.error)}`);
-  return r.value;
-};
-const unwrapErr = <T, E>(r: Result<T, E>): E => {
-  if (!isErr(r)) throw new Error("expected Failure but got Success");
-  return r.error;
-};
 
 const email = v.chain(v.string, v.email);
 const newEmail = newVo("Email", email);

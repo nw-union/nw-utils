@@ -34,7 +34,8 @@ src/
 │   │   └── match.ts
 │   ├── rslt/                 # Result 型ライブラリ
 │   │   ├── index.ts
-│   │   └── result.ts
+│   │   ├── result.ts
+│   │   └── testing.ts        # テスト用 (unwrap / okAsync など)
 │   ├── uuid/                 # UUID 生成・変換ユーティリティ
 │   │   └── index.ts
 │   ├── valibot/              # valibot を使った VO ヘルパー
@@ -111,6 +112,7 @@ AppError (基底クラス)
 - 素通り (pipe 用): `rslt.andThrough` / `rslt.orThrough` (Result を返す処理を挟む。Failure なら止まる), `rslt.andTee` / `rslt.orTee` (副作用を挟む。例外も握りつぶす)
 - 素通り (step 用): `through`, `throughAsync` (戻り値を捨てて直前の成功値を渡す。Failure なら止まる), `tee` (through のエラー無視版。Failure も例外も握りつぶす)
 - 集約: `sequence` (最初の Failure), `collect` (全エラー), `sequenceAsync`, `collectAsync` (配列・オブジェクトを受け取り、同じ形で返す)
+- テスト用 (`lib/rslt/testing`): `unwrap`, `unwrapErr` (取り出す。逆なら例外), `okAsync`, `errAsync` (fake の戻り値)。`*.test.ts` からだけ使い、`lib/rslt` からは export しない
 
 非同期の合成は `stepAsync`、または async/await で書く:
 
@@ -243,6 +245,7 @@ const result = await auth.auth(request); // Result<User, AuthError>
 - `@nw-union/nw-utils/lib/jwt` - JWT 検証 / 署名
 - `@nw-union/nw-utils/lib/match` - パターンマッチ
 - `@nw-union/nw-utils/lib/rslt` - Result 型
+- `@nw-union/nw-utils/lib/rslt/testing` - テストで Result を扱う関数
 - `@nw-union/nw-utils/lib/uuid` - UUID ユーティリティ
 - `@nw-union/nw-utils/lib/vo` - パーサー + VO ヘルパー (外部依存なし)
 - `@nw-union/nw-utils/lib/valibot` - valibot 用 VO ヘルパー

@@ -243,14 +243,33 @@ const auth = async (req: Request): ResultAsync<User, AuthError> => {
 
 ## テストでの書き方
 
-値を取り出す `unwrap` はありません。Result は普通のオブジェクトなので、そのまま比較できます。
+Result は普通のオブジェクトなので、そのまま比較できます。
 
 ```typescript
 expect(parseAge("20")).toEqual(ok(20));
-
-const r = newEmail("invalid");
-expect(isErr(r)).toBe(true);
-if (isErr(r)) expect(r.error.code).toBe("Validation Error");
 ```
+
+値やエラーを取り出すときは、テスト専用のサブパス `lib/rslt/testing` を使います。
+
+```typescript
+import {
+  errAsync,
+  okAsync,
+  unwrap,
+  unwrapErr,
+} from "@nw-union/nw-utils/lib/rslt/testing";
+
+expect(unwrap(newEmail("a@example.com"))).toBe("a@example.com");
+expect(unwrapErr(newEmail("invalid")).type).toBe("ValidationError");
+```
+
+| 関数              | 説明                                                      |
+| ----------------- | --------------------------------------------------------- |
+| `unwrap(r)`       | 成功値を取り出す。失敗なら例外にする (テストが落ちる)     |
+| `unwrapErr(r)`    | エラーを取り出す。成功なら例外にする (テストが落ちる)     |
+| `okAsync(value?)` | 成功の `ResultAsync` を作る (fake の Port の戻り値に使う) |
+| `errAsync(error)` | 失敗の `ResultAsync` を作る (fake の Port の戻り値に使う) |
+
+`unwrap` は例外を投げるので、`lib/rslt` 本体にはありません。アプリのコードでは `isErr` か `match` で分岐してください。
 
 </samp>
