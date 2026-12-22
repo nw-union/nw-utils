@@ -35,6 +35,8 @@ src/
 │   ├── rslt/                 # Result 型ライブラリ
 │   │   ├── index.ts
 │   │   └── result.ts
+│   ├── url/                  # URL の判定・Base64URL 変換
+│   │   └── index.ts
 │   ├── uuid/                 # UUID 生成・変換ユーティリティ
 │   │   └── index.ts
 │   ├── valibot/              # valibot を使った VO ヘルパー
@@ -147,6 +149,14 @@ jose の `jwtVerify` + `createLocalJWKSet` / `SignJWT` のうち必要なもの�
 - 型: `Jwk`, `Jwks`, `JwtHeader`, `JwtPayload`, `JwtVerifyOptions`, `JwsAlg`
 - JWKS の取得・キャッシュ、JWE は扱わない
 
+#### URL ライブラリ (lib/url/)
+
+URL の判定と Base64URL 変換 (標準 Web API のみ。ブラウザでも動く)。`lib/jwt` と `lib/uuid` の Base64URL 変換もこれを使う。
+
+- `isHttpUrl(value)`: http(s) の URL か (`javascript:` などを href / src に埋め込まないための確認)
+- `bytesToBase64url(bytes)`: バイト列を Base64URL (パディングなし) に変換
+- `base64urlToBytes(value)`: Base64URL をバイト列に戻す。`Result<Uint8Array, Error>` を返す
+
 #### UUID ライブラリ (lib/uuid/)
 
 Web Crypto API を使用した UUID v4 生成と、Base64URL による短縮変換機能を提供します。
@@ -243,6 +253,7 @@ const result = await auth.auth(request); // Result<User, AuthError>
 - `@nw-union/nw-utils/lib/jwt` - JWT 検証 / 署名
 - `@nw-union/nw-utils/lib/match` - パターンマッチ
 - `@nw-union/nw-utils/lib/rslt` - Result 型
+- `@nw-union/nw-utils/lib/url` - URL の判定・Base64URL 変換
 - `@nw-union/nw-utils/lib/uuid` - UUID ユーティリティ
 - `@nw-union/nw-utils/lib/vo` - パーサー + VO ヘルパー (外部依存なし)
 - `@nw-union/nw-utils/lib/valibot` - valibot 用 VO ヘルパー
