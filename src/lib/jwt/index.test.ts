@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it } from "bun:test";
 import { AuthError } from "../../error.js";
 import { isErr, type Result } from "../rslt/index.js";
+import { unwrap } from "../rslt/testing.js";
 import {
   type Jwks,
   type JwsAlg,
@@ -10,12 +11,6 @@ import {
 } from "./index.js";
 
 const NOW = Math.floor(Date.now() / 1000);
-
-const unwrap = <T, E>(r: Result<T, E>): T => {
-  if (isErr(r))
-    throw new Error(`expected Success but got Failure: ${String(r.error)}`);
-  return r.value;
-};
 
 const errMessage = <T>(r: Result<T, AuthError>): string => {
   if (!isErr(r)) throw new Error("expected Failure but got Success");
