@@ -2,7 +2,7 @@
 <h1 align="center">@nw-union/nw-utils/lib/url</h1>
 
 <p align="center">
-URL の判定と、URL に載せられる文字列 (Base64URL) への変換。<br/> 標準 Web API だけを使うので、ブラウザでも Cloudflare Workers でも動作します。
+URL 関連のパッケージ。<br/> 標準 Web API だけを使うので、ブラウザでも Cloudflare Workers でも動作します。
 </p>
 
 <br />
