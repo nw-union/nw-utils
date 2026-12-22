@@ -1,4 +1,5 @@
 import { err, ok, type Result, rslt } from "../rslt/index.js";
+import { base64urlToBytes, bytesToBase64url } from "../url/index.js";
 
 /**
  * Web Crypto API を使用した UUID v4 生成
@@ -36,13 +37,13 @@ export const uuidv4 = (): string => {
  * - 入力はUUID v4 前提だが、16バイトのUUIDであれば一般に動作
  */
 export const toShortUuid = (uuid: string): Result<string, Error> =>
-  rslt.pipe(uuidToBytes(uuid), rslt.map(base64UrlEncode));
+  rslt.pipe(uuidToBytes(uuid), rslt.map(bytesToBase64url));
 
 /**
  * Base64URLで短縮されたUUID文字列(22文字)を通常のUUID表記に復元する
  */
 export const fromShortUuid = (short: string): Result<string, Error> =>
-  rslt.pipe(base64UrlDecode(short), rslt.andThen(bytesToUuid));
+  rslt.pipe(shortToBytes(short), rslt.andThen(bytesToUuid));
 
 // ----------------------------------------------------------------------------
 // Internal Utils
@@ -82,28 +83,7 @@ const bytesToUuid = (bytes: Uint8Array): Result<string, Error> => {
   );
 };
 
-const base64UrlEncode = (bytes: Uint8Array): string => {
-  // 16バイトのため安全に展開可能
-  let binary = "";
-  for (let i = 0; i < bytes.length; i++)
-    binary += String.fromCharCode(bytes[i]);
-  const base64 = btoa(binary);
-  return base64.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
-};
-
-const base64UrlDecode = (short: string): Result<Uint8Array, Error> => {
-  if (!/^[A-Za-z0-9_-]{22,24}$/.test(short)) {
-    return err(new Error(`Invalid short UUID format: ${short}`));
-  }
-  let base64 = short.replace(/-/g, "+").replace(/_/g, "/");
-  const pad = base64.length % 4;
-  if (pad) base64 += "=".repeat(4 - pad);
-  try {
-    const binary = atob(base64);
-    const bytes = new Uint8Array(binary.length);
-    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-    return ok(bytes);
-  } catch (_e) {
-    return err(new Error("Invalid base64 input"));
-  }
-};
+const shortToBytes = (short: string): Result<Uint8Array, Error> =>
+  /^[A-Za-z0-9_-]{22,24}$/.test(short)
+    ? base64urlToBytes(short)
+    : err(new Error(`Invalid short UUID format: ${short}`));

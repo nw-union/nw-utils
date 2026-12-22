@@ -23,7 +23,14 @@
  * ```
  */
 import { AuthError } from "../../error.js";
-import { err, ok, type Result, type ResultAsync } from "../rslt/index.js";
+import {
+  err,
+  isErr,
+  ok,
+  type Result,
+  type ResultAsync,
+} from "../rslt/index.js";
+import { base64urlToBytes, bytesToBase64url } from "../url/index.js";
 
 // ----------------------------------------------------------------------------
 // 型
@@ -112,8 +119,8 @@ export const verifyJwt = async (
 
   const header = decodeJson(headerB64) as JwtHeader | null;
   if (!header) return fail("invalid JWT header");
-  const signature = base64UrlDecode(signatureB64);
-  if (!signature) return fail("invalid JWT signature encoding");
+  const signature = base64urlToBytes(signatureB64);
+  if (isErr(signature)) return fail("invalid JWT signature encoding");
 
   // 2. ヘッダー
   const alg = header.alg;
@@ -134,7 +141,7 @@ export const verifyJwt = async (
   if (candidates.length === 0) return fail("no matching key in JWKS");
   let verified = false;
   for (const jwk of candidates) {
-    if (await verifyWith(jwk, alg, signature, data)) {
+    if (await verifyWith(jwk, alg, signature.value, data)) {
       verified = true;
       break;
     }
@@ -171,7 +178,7 @@ export const signJwt = async (
     privateKey,
     new TextEncoder().encode(input),
   );
-  return `${input}.${base64UrlEncode(new Uint8Array(sig))}`;
+  return `${input}.${bytesToBase64url(new Uint8Array(sig))}`;
 };
 
 // ----------------------------------------------------------------------------
@@ -314,29 +321,13 @@ const validateClaims = (
 const toArray = (v: string | string[]): string[] =>
   Array.isArray(v) ? v : [v];
 
-// Base64URL (パディングなし) をバイト列に。不正な文字があれば null
-const base64UrlDecode = (s: string): Uint8Array<ArrayBuffer> | null => {
-  if (!/^[A-Za-z0-9_-]*$/.test(s) || s.length % 4 === 1) return null;
-  const b64 = s.replace(/-/g, "+").replace(/_/g, "/");
-  const bin = atob(b64 + "=".repeat((4 - (b64.length % 4)) % 4));
-  const bytes = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-  return bytes;
-};
-
-const base64UrlEncode = (bytes: Uint8Array): string => {
-  let bin = "";
-  for (const b of bytes) bin += String.fromCharCode(b);
-  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-};
-
 // Base64URL の JSON オブジェクトを読む。オブジェクトでなければ null
 const decodeJson = (s: string): Record<string, unknown> | null => {
-  const bytes = base64UrlDecode(s);
-  if (!bytes) return null;
+  const bytes = base64urlToBytes(s);
+  if (isErr(bytes)) return null;
   try {
     const v: unknown = JSON.parse(
-      new TextDecoder("utf-8", { fatal: true }).decode(bytes),
+      new TextDecoder("utf-8", { fatal: true }).decode(bytes.value),
     );
     return typeof v === "object" && v !== null && !Array.isArray(v)
       ? (v as Record<string, unknown>)
@@ -347,4 +338,4 @@ const decodeJson = (s: string): Record<string, unknown> | null => {
 };
 
 const encodeJson = (v: unknown): string =>
-  base64UrlEncode(new TextEncoder().encode(JSON.stringify(v)));
+  bytesToBase64url(new TextEncoder().encode(JSON.stringify(v)));
