@@ -43,6 +43,10 @@
       "types": "./dist/lib/rslt/index.d.ts",
       "default": "./dist/lib/rslt/index.js"
     },
+    "./lib/rslt/testing": {
+      "types": "./dist/lib/rslt/testing.d.ts",
+      "default": "./dist/lib/rslt/testing.js"
+    },
     "./lib/zod": {
       "types": "./dist/lib/zod/index.d.ts",
       "default": "./dist/lib/zod/index.js"
