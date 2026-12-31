@@ -31,6 +31,10 @@
       "types": "./dist/lib/jwt/index.d.ts",
       "default": "./dist/lib/jwt/index.js"
     },
+    "./lib/oidc": {
+      "types": "./dist/lib/oidc/index.d.ts",
+      "default": "./dist/lib/oidc/index.js"
+    },
     "./lib/err": {
       "types": "./dist/lib/err/index.d.ts",
       "default": "./dist/lib/err/index.js"
