@@ -264,10 +264,14 @@ export const newOidcClient = (cfg: OidcConfig): OidcClient => {
     return rslt.map(providerCache.set)(await loadProvider());
   };
 
+  const fetchJwks = async (provider: Provider) =>
+    rslt.map(jwksCache.set)(await loadJwks(provider.jwks));
+
   // --- ID トークン ---
 
   const verifyIdToken = async (
     provider: Provider,
+    keys: { jwks: Jwks; cached: boolean },
     idToken: string,
     expected: { nonce?: string; sub?: string },
   ): ResultAsync<OidcClaims, OidcError> => {
@@ -281,11 +285,10 @@ export const newOidcClient = (cfg: OidcConfig): OidcClient => {
         currentDate: now(),
       });
 
-    const cached = jwksCache.get();
-    let verified = cached ? await verify(cached) : null;
+    let verified = await verify(keys.jwks);
     // 使い回した鍵で確かめられなければ、発行者が鍵を替えたのかもしれないので、1 回だけ取り直す
-    if (!verified || isErr(verified)) {
-      const jwks = rslt.map(jwksCache.set)(await loadJwks(provider.jwks));
+    if (isErr(verified) && keys.cached) {
+      const jwks = await fetchJwks(provider);
       if (isErr(jwks)) return jwks;
       verified = await verify(jwks.value);
     }
@@ -320,6 +323,12 @@ export const newOidcClient = (cfg: OidcConfig): OidcClient => {
     params: Record<string, string>,
     expected: { nonce?: string; sub?: string },
   ): ResultAsync<OidcRefreshedTokens, OidcError> => {
+    // 鍵は先に取っておく。code とリフレッシュトークンは 1 回しか使えないことがあり、
+    // 使った後に鍵を取れないと、受け取った新しいトークンを返せずに失ってしまう
+    const cached = jwksCache.get();
+    const jwks = cached ? ok(cached) : await fetchJwks(provider);
+    if (isErr(jwks)) return jwks;
+
     const r = await request(provider.token, {
       method: "POST",
       headers: {
@@ -355,7 +364,12 @@ export const newOidcClient = (cfg: OidcConfig): OidcClient => {
     };
     if (id_token === undefined)
       return ok({ ...tokens, idToken: null, claims: null });
-    const claims = await verifyIdToken(provider, id_token, expected);
+    const claims = await verifyIdToken(
+      provider,
+      { jwks: jwks.value, cached: cached !== null },
+      id_token,
+      expected,
+    );
     if (isErr(claims)) return claims;
     return ok({ ...tokens, idToken: id_token, claims: claims.value });
   };

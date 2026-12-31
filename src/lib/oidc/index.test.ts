@@ -65,6 +65,7 @@ const setup = (cfg: Partial<OidcConfig> = {}) => {
       authorization_response_iss_parameter_supported: true,
     } as Record<string, unknown>,
     metadataStatus: 200,
+    jwksStatus: 200,
     keys: [k1.jwk],
     token: { status: 200, body: null as unknown },
     now: NOW,
@@ -79,7 +80,8 @@ const setup = (cfg: Partial<OidcConfig> = {}) => {
       op.calls.push({ url, init });
       if (url.endsWith("/.well-known/openid-configuration"))
         return Response.json(op.metadata, { status: op.metadataStatus });
-      if (url.endsWith("/jwks")) return Response.json({ keys: op.keys });
+      if (url.endsWith("/jwks"))
+        return Response.json({ keys: op.keys }, { status: op.jwksStatus });
       return typeof op.token.body === "string"
         ? new Response(op.token.body, { status: op.token.status })
         : Response.json(op.token.body ?? (await tokenBody()), {
@@ -428,6 +430,29 @@ describe("refresh", () => {
     const { client } = setup();
     const e = unwrapErr(await client.refresh("rt", { sub: "u2" }));
     expect(e.type).toBe("AuthError");
+  });
+});
+
+describe("鍵を取れないとき", () => {
+  it("code もリフレッシュトークンも使わずに SystemError にする", async () => {
+    const { op, client, count } = setup();
+    op.jwksStatus = 503;
+    const refreshed = unwrapErr(await client.refresh("rt"));
+    expect(refreshed.type).toBe("SystemError");
+    const exchanged = unwrapErr(await client.exchange(callback(), login, opts));
+    expect(exchanged.type).toBe("SystemError");
+    expect(count("/token")).toBe(0);
+
+    op.jwksStatus = 200;
+    unwrap(await client.refresh("rt"));
+  });
+
+  it("取り直したばかりの鍵で確かめられなければ、もう取り直さない", async () => {
+    const { op, client, count } = setup();
+    op.keys = [k2.jwk];
+    const e = unwrapErr(await client.refresh("rt"));
+    expect(e.type).toBe("AuthError");
+    expect(count("/jwks")).toBe(1);
   });
 });
 
