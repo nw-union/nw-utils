@@ -32,6 +32,8 @@ src/
 │   ├── match/                # パターンマッチ (match / P)
 │   │   ├── index.ts
 │   │   └── match.ts
+│   ├── oidc/                 # OIDC クライアント (oauth4webapi の代わり)
+│   │   └── index.ts
 │   ├── rslt/                 # Result 型ライブラリ
 │   │   ├── index.ts
 │   │   ├── result.ts
@@ -151,6 +153,15 @@ jose の `jwtVerify` + `createLocalJWKSet` / `SignJWT` のうち必要なもの�
 - 型: `Jwk`, `Jwks`, `JwtHeader`, `JwtPayload`, `JwtVerifyOptions`, `JwsAlg`
 - JWKS の取得・キャッシュ、JWE は扱わない
 
+#### OIDC ライブラリ (lib/oidc/)
+
+NWU ID でのログインに使う最小限の OIDC クライアント (外部依存なし。oauth4webapi の必要な機能だけを実装したもの)。詳細は `src/lib/oidc/README.md`。
+
+- `newOidcLogin()`: ログインごとの `{ state, nonce, verifier }` を作る
+- `newOidcClient(config)`: `authorizationUrl` / `exchange` / `refresh` / `logoutUrl` を持つクライアントを作る。発行者の設定と JWKS をクライアントの中で使い回す
+- エラーは `OidcError` (= `OAuthError | AuthError | SystemError`)。発行者が断ったときは `OAuthError` の `error` にコードが入る。`AuthError` / `SystemError` は `lib/err` のもの
+- 認可コードフロー + PKCE と `client_secret_basic` だけに対応。Cookie・セッションは扱わない
+
 #### URL ライブラリ (lib/url/)
 
 URL の判定と Base64URL 変換 (標準 Web API のみ。ブラウザでも動く)。`lib/jwt` と `lib/uuid` の Base64URL 変換もこれを使う。
@@ -253,6 +264,7 @@ const result = await auth.auth(request); // Result<User, AuthError>
 - `@nw-union/nw-utils` - メインエクスポート（error, interface）
 - `@nw-union/nw-utils/lib/err` - エラー (Error 継承 + type の判別共用体)
 - `@nw-union/nw-utils/lib/jwt` - JWT 検証 / 署名
+- `@nw-union/nw-utils/lib/oidc` - OIDC クライアント
 - `@nw-union/nw-utils/lib/match` - パターンマッチ
 - `@nw-union/nw-utils/lib/rslt` - Result 型
 - `@nw-union/nw-utils/lib/rslt/testing` - テストで Result を扱う関数
